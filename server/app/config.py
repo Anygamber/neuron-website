@@ -88,7 +88,7 @@ def get_config() -> dict[str, str | int | bool]:
         port = int(os.environ.get("PORT", "8000"))
     except ValueError:
         port = 8000
-    db_url = os.environ.get("DATABASE_URL", "").strip() or f"sqlite:///{(DATA_DIR / 'neuron.db').as_posix()}"
+    db_url = os.environ.get("DATABASE_URL", "").strip() or "sqlite:////home/neuronme/db_storage/neuron.db"
     return {
         "telegram_bot_token": token,
         "telegram_chat_id": chat_id,
