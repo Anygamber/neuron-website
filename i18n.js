@@ -11,21 +11,21 @@
   const META = {
     ru: {
       title: "Нейрохирург Ташкент | NeurON — нейрохирургия и Центр боли",
-      description: "Нейрохирург в Ташкенте: опухоль головного мозга, аневризма, грыжа позвоночника, невралгия тройничного нерва, эпилепсия, лечение боли (блокады, РЧА, COSMAN G4). Клиника NeurON.",
+      description: "Нейрохирург в Ташкенте: опухоль мозга, аневризма, грыжа позвоночника, невралгия, эпилепсия, лечение боли (блокады, РЧА). Клиника NeurON.",
       keywords: "нейрохирург Ташкент, нейрохирургия, опухоль головного мозга, менингиома, глиома, аневризма головного мозга, АВМ, грыжа позвоночника, микродискэктомия, невралгия тройничного нерва, Центр боли, эпидуральная блокада, РЧА, COSMAN G4, хирургия эпилепсии",
       ogLocale: "ru_RU",
       ogUrl: "https://neuronmedical.uz/?lang=ru"
     },
     uz: {
       title: "Neyroxirurg Toshkent | NeurON — neyroxirurgiya va Og‘riq markazi",
-      description: "Toshkentda neyroxirurg: miya o‘smasi, anevrizma, umurtqa churrasi, uch shoxli nerv nevralgiyasi, epilepsiya, og‘riqni davolash (blokada, RChA, COSMAN G4). NeurON klinikasi.",
+      description: "Toshkentda neyroxirurg: miya o‘smasi, anevrizma, umurtqa churrasi, nevralgiya, epilepsiya, og‘riq davolash (blokada, RChA). Klinika NeurON.",
       keywords: "neyroxirurg Toshkent, neyroxirurgiya, miya o‘smasi, meningioma, glioma, miya anevrizmasi, AVM, umurtqa churrasi, mikrodisketomiya, uch shoxli nerv nevralgiyasi, og‘riq markazi, epidural blokada, RChA, COSMAN G4, epilepsiya jarrohligi",
       ogLocale: "uz_UZ",
       ogUrl: "https://neuronmedical.uz/?lang=uz"
     },
     en: {
       title: "Neurosurgeon Tashkent | NeurON — Neurosurgery & Pain Management",
-      description: "Neurosurgeon in Tashkent, Uzbekistan: brain tumor, aneurysm, disc herniation, trigeminal neuralgia, epilepsy surgery, Pain Management (epidural block, RFA, COSMAN G4). NeurON Medical Centre.",
+      description: "Neurosurgeon in Tashkent: brain tumor, aneurysm, disc herniation, neuralgia, epilepsy, pain treatment (blocks, RFA). NeurON Clinic.",
       keywords: "neurosurgeon Tashkent, neurosurgery Uzbekistan, brain tumor, meningioma, glioma, cerebral aneurysm, AVM, disc herniation, microdiscectomy, trigeminal neuralgia, Pain Management, epidural block, RFA, COSMAN G4, epilepsy surgery",
       ogLocale: "en_US",
       ogUrl: "https://neuronmedical.uz/?lang=en"
@@ -1099,25 +1099,36 @@
     if (el) el.setAttribute("content", content);
   }
 
+  function canonicalFor(lang) {
+    const code = SUPPORTED.includes(lang) ? lang : "uz";
+    const fromMeta = META[code] && META[code].ogUrl;
+    if (fromMeta) return fromMeta;
+    return "https://neuronmedical.uz/?lang=" + code;
+  }
+
   function applyMeta(lang) {
-    const m = META[lang] || META.ru;
+    const code = SUPPORTED.includes(lang) ? lang : detectLang();
+    const m = META[code] || META.uz;
+    const pageUrl = canonicalFor(code);
     document.title = m.title;
     setMetaContent('meta[name="description"]', m.description);
     setMetaContent('meta[name="keywords"]', m.keywords || "");
     setMetaContent('meta[property="og:title"]', m.title);
     setMetaContent('meta[property="og:description"]', m.description);
     setMetaContent('meta[property="og:locale"]', m.ogLocale);
-    setMetaContent('meta[property="og:url"]', m.ogUrl);
+    setMetaContent('meta[property="og:url"]', pageUrl);
     setMetaContent('meta[name="twitter:title"]', m.title);
     setMetaContent('meta[name="twitter:description"]', m.description);
-    const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) canonical.setAttribute("href", m.ogUrl);
+    const canonical =
+      document.getElementById("neuron-canonical") ||
+      document.querySelector('link[rel="canonical"]');
+    if (canonical) canonical.setAttribute("href", pageUrl);
     document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => {
       const hl = (link.getAttribute("hreflang") || "").toLowerCase();
-      if (hl === "ru") link.setAttribute("href", META.ru.ogUrl);
-      if (hl === "uz") link.setAttribute("href", META.uz.ogUrl);
-      if (hl === "en") link.setAttribute("href", META.en.ogUrl);
-      if (hl === "x-default") link.setAttribute("href", META.uz.ogUrl);
+      if (hl === "ru") link.setAttribute("href", canonicalFor("ru"));
+      if (hl === "uz") link.setAttribute("href", canonicalFor("uz"));
+      if (hl === "en") link.setAttribute("href", canonicalFor("en"));
+      if (hl === "x-default") link.setAttribute("href", canonicalFor("uz"));
     });
   }
 
@@ -1304,6 +1315,8 @@
     applyTranslations(lang);
 
     document.querySelectorAll("[data-lang-set]").forEach((btn) => {
+      // Real <a href="?lang="> navigates so Apache/Passenger re-inject server canonical.
+      if (btn.tagName === "A") return;
       btn.addEventListener("click", () => {
         setLang(btn.getAttribute("data-lang-set") || "uz");
       });

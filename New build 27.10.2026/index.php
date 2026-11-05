@@ -234,7 +234,7 @@ foreach (
         $value
     );
 }
-$html = $replace($html, '/(<link\s+rel="canonical"\s+href=")[^"]*(")/i', $url);
+$html = $replace($html, '/(<link\s+rel="canonical"[^>]*?\bhref=")[^"]*(")/i', $url);
 $html = neuron_inject_geo($html);
 $html = neuron_inject_google_site_verification($html);
 

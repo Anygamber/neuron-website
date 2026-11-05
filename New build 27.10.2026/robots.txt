@@ -6,6 +6,8 @@ Disallow: /api/v1/analytics/
 Disallow: /api/
 Disallow: /server/
 Disallow: /bot/
+Disallow: /NeurON%20(guidebook).html
+Disallow: /NeurON (guidebook).html
 
 # AI search / GEO crawlers — allow citation indexing
 User-agent: GPTBot

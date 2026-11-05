@@ -87,9 +87,22 @@ if (!neuron_stats_token_ok($expected)) {
 
 $days = neuron_stats_days();
 $payload = neuron_stats_empty($days);
-$dbFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . "server" . DIRECTORY_SEPARATOR . "data" . DIRECTORY_SEPARATOR . "neuron.db";
 
-if (!is_file($dbFile) || !class_exists("PDO")) {
+# Permanent store outside public_html (same default as server/app/config.py).
+# Fall back to the old deploy-tree path if the migrate script has not run yet.
+$dbCandidates = array(
+    "/home/neuronme/db_storage/neuron.db",
+    dirname(__DIR__) . DIRECTORY_SEPARATOR . "server" . DIRECTORY_SEPARATOR . "data" . DIRECTORY_SEPARATOR . "neuron.db",
+);
+$dbFile = "";
+foreach ($dbCandidates as $candidate) {
+    if (is_file($candidate)) {
+        $dbFile = $candidate;
+        break;
+    }
+}
+
+if ($dbFile === "" || !class_exists("PDO")) {
     echo json_encode($payload);
     exit;
 }

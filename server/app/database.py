@@ -74,7 +74,11 @@ def _migrate_sqlite() -> None:
 
 
 def init_db() -> None:
-    """Create SQLite file + tables if they do not exist yet."""
+    """Ensure tables exist. Never drops data or recreates an existing database file.
+
+    ``create_all(checkfirst=True)`` only adds missing tables; it does not run
+    ``drop_all``, truncate rows, or delete the SQLite file.
+    """
     cfg = get_config()
     url = str(cfg["database_url"])
     _ensure_sqlite_parent(url)
@@ -82,7 +86,8 @@ def init_db() -> None:
     # Import models so metadata is populated
     from . import models  # noqa: F401
 
-    Base.metadata.create_all(bind=engine)
+    # checkfirst=True (SQLAlchemy default): skip tables that already exist.
+    Base.metadata.create_all(bind=engine, checkfirst=True)
     _migrate_sqlite()
 
     db_path = _sqlite_path_from_url(url)

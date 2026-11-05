@@ -10,6 +10,10 @@ PROJECT_ROOT = SERVER_DIR.parent
 ENV_PATH = SERVER_DIR / ".env"
 DATA_DIR = SERVER_DIR / "data"
 
+# Permanent SQLite outside public_html — survives cPanel deploys that wipe the app tree.
+# Four slashes: sqlite: + absolute /home/...  Override with DATABASE_URL when needed.
+DEFAULT_DATABASE_URL = "sqlite:////home/neuronme/db_storage/neuron.db"
+
 # Keys that must be taken from server/.env even if empty shell vars exist
 _FORCE_FROM_ENV_FILE = {
     "TELEGRAM_BOT_TOKEN",
@@ -88,7 +92,7 @@ def get_config() -> dict[str, str | int | bool]:
         port = int(os.environ.get("PORT", "8000"))
     except ValueError:
         port = 8000
-    db_url = os.environ.get("DATABASE_URL", "").strip() or "sqlite:////home/neuronme/db_storage/neuron.db"
+    db_url = os.environ.get("DATABASE_URL", "").strip() or DEFAULT_DATABASE_URL
     return {
         "telegram_bot_token": token,
         "telegram_chat_id": chat_id,

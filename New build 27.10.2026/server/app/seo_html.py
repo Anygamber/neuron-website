@@ -233,7 +233,8 @@ def inject_lang_meta(html: str, lang: str) -> tuple[str, str]:
             rf'(<meta\s+name="{re.escape(name)}"\s+content=")[^"]*(")',
             value,
         )
-    html = _swap(html, r'(<link\s+rel="canonical"\s+href=")[^"]*(")', url)
+    # Allow optional attributes (e.g. id=) between rel and href or after.
+    html = _swap(html, r'(<link\s+rel="canonical"[^>]*?\bhref=")[^"]*(")', url)
     html = inject_geo(html)
     html = inject_google_site_verification(html)
     html = inject_schema(html, code)
