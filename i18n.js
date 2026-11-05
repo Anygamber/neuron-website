@@ -1106,23 +1106,15 @@
     return "https://neuronmedical.uz/?lang=" + code;
   }
 
-  function applyMeta(lang) {
+  /** Sync <link id="neuron-canonical"> (and og:url) with the active language. */
+  function updateCanonical(lang) {
     const code = SUPPORTED.includes(lang) ? lang : detectLang();
-    const m = META[code] || META.uz;
     const pageUrl = canonicalFor(code);
-    document.title = m.title;
-    setMetaContent('meta[name="description"]', m.description);
-    setMetaContent('meta[name="keywords"]', m.keywords || "");
-    setMetaContent('meta[property="og:title"]', m.title);
-    setMetaContent('meta[property="og:description"]', m.description);
-    setMetaContent('meta[property="og:locale"]', m.ogLocale);
-    setMetaContent('meta[property="og:url"]', pageUrl);
-    setMetaContent('meta[name="twitter:title"]', m.title);
-    setMetaContent('meta[name="twitter:description"]', m.description);
     const canonical =
       document.getElementById("neuron-canonical") ||
       document.querySelector('link[rel="canonical"]');
     if (canonical) canonical.setAttribute("href", pageUrl);
+    setMetaContent('meta[property="og:url"]', pageUrl);
     document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => {
       const hl = (link.getAttribute("hreflang") || "").toLowerCase();
       if (hl === "ru") link.setAttribute("href", canonicalFor("ru"));
@@ -1130,6 +1122,22 @@
       if (hl === "en") link.setAttribute("href", canonicalFor("en"));
       if (hl === "x-default") link.setAttribute("href", canonicalFor("uz"));
     });
+    return pageUrl;
+  }
+
+  function applyMeta(lang) {
+    const code = SUPPORTED.includes(lang) ? lang : detectLang();
+    const m = META[code] || META.uz;
+    const pageUrl = updateCanonical(code);
+    document.title = m.title;
+    setMetaContent('meta[name="description"]', m.description);
+    setMetaContent('meta[name="keywords"]', m.keywords || "");
+    setMetaContent('meta[property="og:title"]', m.title);
+    setMetaContent('meta[property="og:description"]', m.description);
+    setMetaContent('meta[property="og:locale"]', m.ogLocale);
+    setMetaContent('meta[name="twitter:title"]', m.title);
+    setMetaContent('meta[name="twitter:description"]', m.description);
+    return pageUrl;
   }
 
   function applyTranslations(lang) {
@@ -1307,34 +1315,39 @@
     }
 
     applyTranslations(lang);
+    updateCanonical(lang);
     window.dispatchEvent(new CustomEvent("neuron:langchange", { detail: { lang } }));
   }
 
   function init() {
     const lang = detectLang();
-    applyTranslations(lang);
 
-    document.querySelectorAll("[data-lang-set]").forEach((btn) => {
-      // Real <a href="?lang="> navigates so Apache/Passenger re-inject server canonical.
-      if (btn.tagName === "A") return;
-      btn.addEventListener("click", () => {
-        setLang(btn.getAttribute("data-lang-set") || "uz");
-      });
-    });
-
-    // Sync URL if missing lang param (keeps shareable links)
+    // Sync URL if missing lang param (keeps shareable links + canonical in sync)
     const params = new URLSearchParams(location.search);
     if (!params.get("lang")) {
       const url = new URL(location.href);
       url.searchParams.set("lang", lang);
       history.replaceState(null, "", url.pathname + url.search + url.hash);
     }
+
+    applyTranslations(lang);
+    updateCanonical(lang);
+
+    document.querySelectorAll("[data-lang-set]").forEach((btn) => {
+      btn.addEventListener("click", (event) => {
+        // Crawlable href stays for bots; SPA switch updates #neuron-canonical live.
+        if (btn.tagName === "A") event.preventDefault();
+        setLang(btn.getAttribute("data-lang-set") || "uz");
+      });
+    });
   }
 
   window.NeuronI18n = {
     setLang,
     detectLang,
     getLang,
+    updateCanonical,
+    canonicalFor,
     t,
     tc,
     localizeCategory,

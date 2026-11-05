@@ -17,29 +17,27 @@
   <link rel="alternate" hreflang="en" href="https://neuronmedical.uz/?lang=en" />
   <link rel="alternate" hreflang="x-default" href="https://neuronmedical.uz/?lang=uz" />
   <script>
-    /* Canonical follows ?lang= in the URL; UI lang may also use localStorage. */
+    /* Early sync of #neuron-canonical from ?lang= or localStorage (before i18n.js). */
     (function () {
       var ORIGIN = "https://neuronmedical.uz";
       var allowed = { uz: 1, ru: 1, en: 1 };
-      var queryLang = "";
+      var lang = "";
       try {
-        queryLang = (new URLSearchParams(location.search).get("lang") || "").toLowerCase();
-      } catch (e) { queryLang = ""; }
-      var uiLang = allowed[queryLang] ? queryLang : "";
-      if (!uiLang) {
-        try { uiLang = (localStorage.getItem("neuron_lang") || "").toLowerCase(); } catch (e2) { uiLang = ""; }
+        lang = (new URLSearchParams(location.search).get("lang") || "").toLowerCase();
+      } catch (e) { lang = ""; }
+      if (!allowed[lang]) {
+        try { lang = (localStorage.getItem("neuron_lang") || "").toLowerCase(); } catch (e2) { lang = ""; }
       }
-      if (!allowed[uiLang]) uiLang = "uz";
-      var canonicalLang = allowed[queryLang] ? queryLang : "uz";
-      var canonicalUrl = ORIGIN + "/?lang=" + canonicalLang;
-      document.documentElement.lang = uiLang;
-      document.documentElement.setAttribute("data-lang", uiLang);
+      if (!allowed[lang]) lang = "uz";
+      var canonicalUrl = ORIGIN + "/?lang=" + lang;
+      document.documentElement.lang = lang;
+      document.documentElement.setAttribute("data-lang", lang);
       var canonical = document.getElementById("neuron-canonical") ||
         document.querySelector('link[rel="canonical"]');
       if (canonical) canonical.setAttribute("href", canonicalUrl);
       var ogUrl = document.querySelector('meta[property="og:url"]');
       if (ogUrl) ogUrl.setAttribute("content", canonicalUrl);
-      try { localStorage.setItem("neuron_lang", uiLang); } catch (e3) { /* ignore */ }
+      try { localStorage.setItem("neuron_lang", lang); } catch (e3) { /* ignore */ }
     })();
   </script>
   <script src="neuron-analytics.js?v=20261019" defer></script>

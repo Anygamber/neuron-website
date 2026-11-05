@@ -6,7 +6,23 @@
   <title>NeurON — Brand Guidelines · 01</title>
   <meta name="description" content="Руководство по фирменному стилю NeurON medical centre. Логотип, цвет и типографика." />
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="canonical" href="https://neuronmedical.uz/?lang=uz" />
+  <link rel="canonical" href="https://neuronmedical.uz/?lang=uz" id="neuron-canonical" />
+  <script>
+    (function () {
+      var ORIGIN = "https://neuronmedical.uz";
+      var allowed = { uz: 1, ru: 1, en: 1 };
+      var lang = "";
+      try {
+        lang = (new URLSearchParams(location.search).get("lang") || "").toLowerCase();
+      } catch (e) { lang = ""; }
+      if (!allowed[lang]) {
+        try { lang = (localStorage.getItem("neuron_lang") || "").toLowerCase(); } catch (e2) { lang = ""; }
+      }
+      if (!allowed[lang]) lang = "uz";
+      var el = document.getElementById("neuron-canonical");
+      if (el) el.setAttribute("href", ORIGIN + "/?lang=" + lang);
+    })();
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

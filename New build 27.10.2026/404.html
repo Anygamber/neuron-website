@@ -6,11 +6,29 @@
   <title>404 — NeurON Medical Centre</title>
   <meta name="description" content="Sahifa topilmadi. NeurON Medical Centre, Toshkent." />
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="canonical" href="https://neuronmedical.uz/?lang=uz" />
+  <link rel="canonical" href="https://neuronmedical.uz/?lang=uz" id="neuron-canonical" />
   <link rel="alternate" hreflang="uz" href="https://neuronmedical.uz/?lang=uz" />
   <link rel="alternate" hreflang="ru" href="https://neuronmedical.uz/?lang=ru" />
   <link rel="alternate" hreflang="en" href="https://neuronmedical.uz/?lang=en" />
   <link rel="alternate" hreflang="x-default" href="https://neuronmedical.uz/?lang=uz" />
+  <script>
+    (function () {
+      var ORIGIN = "https://neuronmedical.uz";
+      var allowed = { uz: 1, ru: 1, en: 1 };
+      var lang = "";
+      try {
+        lang = (new URLSearchParams(location.search).get("lang") || "").toLowerCase();
+      } catch (e) { lang = ""; }
+      if (!allowed[lang]) {
+        try { lang = (localStorage.getItem("neuron_lang") || "").toLowerCase(); } catch (e2) { lang = ""; }
+      }
+      if (!allowed[lang]) lang = "uz";
+      var url = ORIGIN + "/?lang=" + lang;
+      document.documentElement.lang = lang;
+      var el = document.getElementById("neuron-canonical");
+      if (el) el.setAttribute("href", url);
+    })();
+  </script>
   <meta name="geo.region" content="UZ-TK" />
   <meta name="geo.placename" content="Tashkent" />
   <meta name="geo.position" content="41.3549516;69.3108567" />
