@@ -28,10 +28,16 @@
 
   /* ---- sliding indicator helper ---- */
   function moveIndicator(indicator, target, container) {
-    if (!indicator || !target || !container) return;
+    if (!indicator || !container) return;
+    if (!target || !target.offsetWidth) {
+      indicator.style.opacity = "0";
+      return;
+    }
     const cRect = container.getBoundingClientRect();
     const tRect = target.getBoundingClientRect();
-    const left = tRect.left - cRect.left + container.scrollLeft;
+    /* absolute children are placed from the padding box → drop the border */
+    const left = tRect.left - cRect.left - container.clientLeft + container.scrollLeft;
+    indicator.style.opacity = "";
     indicator.style.width = tRect.width + "px";
     indicator.style.transform = "translateX(" + left + "px)";
   }
@@ -47,13 +53,14 @@
 
   /* ---- lang indicator ---- */
   let langIndicator = null;
+  var syncLang = null;
   if (langSwitch) {
-    langSwitch.classList.add("lg-surface", "lg-surface--pill");
+    langSwitch.classList.add("lg-surface", "lg-surface--pill", "lg-has-indicator");
     langIndicator = document.createElement("span");
     langIndicator.className = "lg-lang-indicator";
     langIndicator.setAttribute("aria-hidden", "true");
     langSwitch.prepend(langIndicator);
-    const syncLang = function () {
+    syncLang = function () {
       const active =
         langSwitch.querySelector("a.is-active, a[aria-pressed='true']") ||
         langSwitch.querySelector("a");
@@ -66,13 +73,22 @@
     window.addEventListener("neuron:langchange", function () {
       requestAnimationFrame(syncLang);
     });
+    /* i18n applies the saved/URL language on DOMContentLoaded without an event */
+    if ("MutationObserver" in window) {
+      new MutationObserver(function () { requestAnimationFrame(syncLang); })
+        .observe(langSwitch, { subtree: true, attributes: true, attributeFilter: ["class", "aria-pressed"] });
+    }
   }
 
   /* ---- section observer (desktop nav + mobile tabbar) ---- */
   const sectionIds = ["services", "prices", "doctors", "about", "tech", "contacts"];
   const sectionEls = sectionIds
     .map(function (id) { return document.getElementById(id); })
-    .filter(Boolean);
+    .filter(Boolean)
+    .sort(function (a, b) {
+      /* DOM order (prices sit after FAQ), not menu order */
+      return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
 
   function setActiveSection(id) {
     if (nav) {
@@ -97,22 +113,34 @@
         }
       });
       const indicator = tabbar.querySelector(".lg-tabbar__indicator");
-      if (activeTab) moveIndicator(indicator, activeTab, tabbar);
+      moveIndicator(indicator, activeTab, tabbar);
     }
   }
 
-  if (sectionEls.length && "IntersectionObserver" in window) {
-    let current = sectionIds[0];
-    const io = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) current = entry.target.id;
-        });
-        setActiveSection(current);
-      },
-      { rootMargin: "-35% 0px -50% 0px", threshold: 0.01 }
-    );
-    sectionEls.forEach(function (el) { io.observe(el); });
+  /* Active section = last one whose top passed 40% of the viewport.
+     Nothing is active over the hero; the last section wins at page bottom. */
+  let activeId = undefined;
+  function computeActive() {
+    if (!sectionEls.length) return;
+    const line = window.innerHeight * 0.4;
+    let id = null;
+    sectionEls.forEach(function (el) {
+      if (el.getBoundingClientRect().top <= line) id = el.id;
+    });
+    const doc = document.documentElement;
+    if (window.innerHeight + (window.scrollY || 0) >= doc.scrollHeight - 4) {
+      id = sectionEls[sectionEls.length - 1].id;
+    }
+    if (id !== activeId) {
+      activeId = id;
+      setActiveSection(id);
+    }
+  }
+  function resyncIndicators() {
+    activeId = undefined;
+    computeActive();
+    if (activeId === null) setActiveSection(null);
+    if (langSwitch && typeof syncLang === "function") syncLang();
   }
 
   /* ---- scroll direction → compact header / tabbar ---- */
@@ -121,17 +149,20 @@
 
   function onScroll() {
     const y = window.scrollY || 0;
-    if (header) {
-      if (y > 120 && y > lastY) header.classList.add("is-compact");
-      else if (y < lastY || y < 80) header.classList.remove("is-compact");
+    if (!reduceMotion) {
+      if (header) {
+        if (y > 120 && y > lastY) header.classList.add("is-compact");
+        else if (y < lastY || y < 80) header.classList.remove("is-compact");
+      }
+      if (y > lastY && y > 80) root.classList.add("lg-scrolling-down");
+      else root.classList.remove("lg-scrolling-down");
     }
-    if (y > lastY && y > 80) root.classList.add("lg-scrolling-down");
-    else root.classList.remove("lg-scrolling-down");
     lastY = y;
+    computeActive();
     ticking = false;
   }
 
-  if (!reduceMotion) {
+  {
     window.addEventListener(
       "scroll",
       function () {
@@ -229,16 +260,24 @@
   const contactsBox = document.querySelector("#contacts aside.callback-box, #contacts .callback-box");
   if (contactsBox) contactsBox.classList.add("lg-surface", "lg-surface--strong");
 
-  /* initial indicator positions after layout */
-  requestAnimationFrame(function () {
-    if (nav) {
-      const active = nav.querySelector('a[aria-current="true"]') || nav.querySelector("a");
-      moveIndicator(navIndicator, active, nav);
-    }
-    if (tabbar) {
-      const indicator = tabbar.querySelector(".lg-tabbar__indicator");
-      const active = tabbar.querySelector('.lg-tab[aria-current="true"]') || tabbar.querySelector(".lg-tab");
-      moveIndicator(indicator, active, tabbar);
-    }
+  /* Indicator positions depend on layout that changes after this script runs:
+     i18n texts (DOMContentLoaded), web fonts, the preloader/GSAP intro, resize,
+     header compact transition. Re-measure on all of them. */
+  requestAnimationFrame(resyncIndicators);
+  document.addEventListener("DOMContentLoaded", function () { requestAnimationFrame(resyncIndicators); });
+  window.addEventListener("load", resyncIndicators);
+  window.addEventListener("neuron:langchange", function () { setTimeout(resyncIndicators, 50); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resyncIndicators);
+  let resizeT;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(resyncIndicators, 120);
   });
+  if (header) header.addEventListener("transitionend", function (e) {
+    if (e.propertyName === "height" || e.propertyName === "max-width") resyncIndicators();
+  });
+  if ("MutationObserver" in window && document.body) {
+    new MutationObserver(function () { setTimeout(resyncIndicators, 60); })
+      .observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
 })();
