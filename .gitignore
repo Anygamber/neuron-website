@@ -1,0 +1,11 @@
+node_modules/
+venv/
+__pycache__/
+tmp/
+.env
+.cursor/
+.agents/
+New build 27.10.2026/
+*.zip
+*.pyc
+.Python

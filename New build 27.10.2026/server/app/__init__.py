@@ -1,1 +1,0 @@
-"""NeurON FastAPI application package."""
