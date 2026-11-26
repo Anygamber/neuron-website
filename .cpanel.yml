@@ -1,28 +1,5 @@
 ---
-deployment:
-  tasks:
-    - export DEPLOYPATH=/home/neuronme/public_html
-
-    # --- Static site surface ---
-    - /bin/cp -f index.html 404.html index.php .htaccess robots.txt sitemap.xml "$DEPLOYPATH/"
-    - /bin/cp -f liquid-glass.css liquid-glass.js i18n.js i18n-pages.js i18n-prices.js i18n-seo.js fx-usd.js live-panel.js neuron-analytics.js price-data.js "$DEPLOYPATH/"
-    - /bin/cp -f price-data.json schema-i18n.json seo-meta.json "$DEPLOYPATH/"
-
-    # Brand / OG / map icons referenced from index.html + 404.html
-    - /bin/cp -f NeurON-icon-circle.png NeurON-light.png NeurON-square-light.png "$DEPLOYPATH/"
-    - /bin/cp -f "2гис лого.jpg" "гугл лого.png" "яндекс лого.png" "$DEPLOYPATH/"
-
-    # Only image trees the landing page loads (skip Designer/site-bg/patterns.zip dumps)
-    - /bin/mkdir -p "$DEPLOYPATH/images"
-    - /bin/cp -R images/clinic images/doctors images/patterns "$DEPLOYPATH/images/"
-
-    # Visit counter / analytics UI
-    - /bin/cp -R analytics-x7k9m2p4q8w1n5v3 "$DEPLOYPATH/"
-
-    # --- Passenger FastAPI (application root = public_html; see passenger_wsgi.py) ---
-    - /bin/cp -f passenger_wsgi.py requirements.txt "$DEPLOYPATH/"
-    - /bin/mkdir -p "$DEPLOYPATH/server"
-    - /usr/bin/rsync -a --exclude='.venv' --exclude='venv' --exclude='__pycache__' --exclude='*.pyc' --exclude='.env' --exclude='app.zip' --exclude='logs/' --exclude='data/' server/ "$DEPLOYPATH/server/"
-
-    # Restart Passenger after deploy
-    - /bin/mkdir -p "$DEPLOYPATH/tmp" && /bin/touch "$DEPLOYPATH/tmp/restart.txt"
+  deployment:
+    tasks:
+      - export DEPLOYPATH=/home/neuronme/public_html
+      - /bin/cp -R * $DEPLOYPATH

@@ -1,0 +1,29 @@
+RewriteEngine On
+
+# Canonical host on production only (skip localhost / preview).
+RewriteCond %{HTTP_HOST} ^(www\.)?neuronmedical\.uz$ [NC]
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://neuronmedical.uz%{REQUEST_URI} [R=301,L]
+RewriteCond %{HTTP_HOST} ^www\.neuronmedical\.uz$ [NC]
+RewriteRule ^ https://neuronmedical.uz%{REQUEST_URI} [R=301,L]
+
+# Local URL: Apache keeps the original 404 status. A redirect would turn it into 302/200.
+ErrorDocument 404 /404.html
+
+# PHP injects ?lang= meta (canonical / description). Must win over static index.html.
+DirectoryIndex index.php index.html
+
+# /index.html and /index.php are the same document as /. Keep the query string.
+RewriteCond %{THE_REQUEST} \s/+index\.(?:php|html)(?:[\s?]|$) [NC]
+RewriteRule ^index\.(?:php|html)$ / [R=301,L,QSA]
+
+# Route bare homepage through index.php so crawlers get the right canonical for ?lang=.
+RewriteRule ^$ index.php [L,QSA]
+
+# Before any redirect onto the main site.
+RewriteRule ^analytics-x7k9m2p4q8w1n5v3/?$ - [L]
+
+# Real files and directories are not rewritten to the homepage.
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ - [L]
